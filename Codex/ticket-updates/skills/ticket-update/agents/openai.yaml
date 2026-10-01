@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ticket Update"
+  short_description: "Write clear ticket updates with screenshot evidence"
+  default_prompt: "Use $ticket-update to turn my notes and attached screenshots into a ready-to-paste ticket update."

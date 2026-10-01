@@ -1,0 +1,18 @@
+{
+  "name": "clockify-summary",
+  "version": "0.1.0",
+  "description": "Turn rough work notes into concise Clockify time-entry descriptions.",
+  "author": {
+    "name": "Local developer"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Clockify Summary",
+    "shortDescription": "Create concise Clockify entries from work notes.",
+    "longDescription": "Share rough bullets or shorthand about your work and get a polished, accurate Clockify time-entry description.",
+    "developerName": "Local developer",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": "Turn these work notes into a concise Clockify time-entry description."
+  }
+}

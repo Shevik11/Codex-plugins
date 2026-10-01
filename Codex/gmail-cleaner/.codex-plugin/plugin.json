@@ -1,0 +1,18 @@
+{
+  "name": "gmail-cleaner",
+  "version": "0.1.0+codex.20260923081049",
+  "description": "Clean specified Gmail senders and review unread How-To Geek messages for data engineering content.",
+  "author": {
+    "name": "Local developer"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Gmail Cleaner",
+    "shortDescription": "Clean Gmail using saved sender and newsletter rules.",
+    "longDescription": "Moves messages from selected senders to Trash and reviews unread How-To Geek mail for data engineering topics, preparing drafts for relevant messages.",
+    "developerName": "Local developer",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": "Clean my Gmail using the saved sender rules and review unread How-To Geek messages for data engineering content."
+  }
+}

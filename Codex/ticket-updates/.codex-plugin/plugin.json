@@ -1,0 +1,22 @@
+{
+  "name": "ticket-updates",
+  "version": "0.1.0",
+  "description": "Draft concise ticket updates from work notes and screenshots, with release, rollback, and validation details.",
+  "author": {
+    "name": "Local developer"
+  },
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Ticket Updates",
+    "shortDescription": "Ticket updates from notes and screenshots.",
+    "longDescription": "Turn rough notes and attached images into clear, ready-to-paste English ticket comments. Supports investigation findings, implementation progress, pending validation, release and rollback commands, and closure, in the style of your supplied examples.",
+    "developerName": "Local developer",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Write a ticket update from my notes and screenshots.",
+      "Draft a release update with rollback commands.",
+      "Summarize my investigation and pending validation."
+    ]
+  }
+}
