@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "learning-explainer",
+  "version": "1.0.0",
+  "description": "Навчальні HTML-пояснення з прикладами, схемами, інтерактивними демонстраціями та запитаннями для самоперевірки.",
+  "author": {
+    "name": "Local developer"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Learning Explainer",
+        "shortDescription": "Зрозумілі пояснення з прикладами та інтерактивом.",
+        "longDescription": "Допомагає вивчати поняття, технології, алгоритми та процеси українською або англійською. Підтримує творчий, технічний і змішаний стилі. Створює HTML-пояснення з покроковими прикладами, схемами, інтерактивними демонстраціями та запитаннями для самоперевірки.",
+        "developerName": "Local developer",
+        "category": "Productivity",
+        "capabilities": [],
+        "defaultPrompt": [
+          "Поясни, як працює Kafka, на конкретних прикладах.",
+          "Поясни різницю між SQL JOIN у технічному стилі.",
+          "Допоможи зрозуміти binary search з інтерактивною демонстрацією."
+        ]
+      }
+    }
+  }
+}

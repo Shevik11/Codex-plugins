@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GROUP BY: як працює</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --bg:#F7F6F2; --paper:#FFFFFF; --ink:#1B1F1D; --muted:#5E6661; --line:#E3E1DA;
+  --mint:#ADF0C7; --mint-soft:#E4F9EC; --mint-ink:#14432A;
+  --amber-soft:#FFF3D6; --amber-ink:#6B4A00; --amber-line:#F0C96A;
+  --red-soft:#FDE6E3; --red-ink:#8A2318;
+  --code-bg:#1E2421; --code-ink:#E6EDE9;
+  --radius:14px; --shadow:0 1px 0 rgba(0,0,0,.04),0 6px 20px -12px rgba(0,0,0,.18);
+  --font:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#121614; --paper:#1A1F1C; --ink:#E9EEEB; --muted:#9AA59F; --line:#2B332F;
+    --mint:#2F7A52; --mint-soft:#183527; --mint-ink:#BFF5D5;
+    --amber-soft:#3A2E12; --amber-ink:#F6D58A; --amber-line:#7A5E1E;
+    --red-soft:#3B1D1A; --red-ink:#F4B0A8;
+    --code-bg:#0C0F0D;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 var(--font)}
+.wrap{max-width:860px;margin:0 auto;padding:48px 16px 80px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:8px 0 20px}
+h2{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:56px 0 14px;display:flex;gap:10px;align-items:baseline}
+h2 .n{font:600 13px var(--mono);color:var(--muted)}
+h3{font-size:18px;font-weight:700;margin:28px 0 8px}
+p{margin:0 0 14px}
+a{color:inherit}
+.kicker{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font:600 12px var(--mono);padding:4px 10px;border-radius:999px;background:var(--mint-soft);color:var(--mint-ink);border:1px solid var(--mint)}
+code{font:500 .9em var(--mono);background:var(--mint-soft);color:var(--mint-ink);padding:1px 6px;border-radius:6px}
+.term{font-weight:700}
+.term small{font-weight:500;color:var(--muted)}
+
+/* ============ CARDS ============ */
+.tldr{background:var(--mint-soft);border:1px solid var(--mint);border-radius:var(--radius);padding:18px 20px;font-size:18px;font-weight:500}
+.tldr b{display:block;font:700 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mint-ink);margin-bottom:4px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow);margin:14px 0}
+.note{background:var(--amber-soft);border:1px solid var(--amber-line);color:var(--amber-ink);border-radius:var(--radius);padding:14px 18px;margin:16px 0}
+.note b{display:block;margin-bottom:4px}
+.summary{border-left:4px solid var(--mint);background:var(--paper);padding:16px 20px;border-radius:0}
+
+/* ============ CODE ============ */
+pre{background:var(--code-bg);color:var(--code-ink);font:14px/1.6 var(--mono);padding:16px 18px;border-radius:12px;overflow-x:auto;margin:12px 0}
+pre .k{color:#8FE3B0} pre .s{color:#F6D58A} pre .c{color:#7E8C85}
+
+/* ============ TABLES ============ */
+.tbl{width:100%;border-collapse:separate;border-spacing:0;font-size:14.5px;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.tbl th{font:600 12px var(--mono);text-align:left;color:var(--muted);background:var(--bg);padding:9px 12px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 12px;border-bottom:1px solid var(--line)}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .chg{background:var(--mint-soft);color:var(--mint-ink);font-weight:700}
+.tbl .drop td{background:var(--red-soft);color:var(--red-ink);text-decoration:line-through}
+.tbl .null{color:var(--muted);font-style:italic}
+.scroll{overflow-x:auto}
+
+/* ============ BEFORE / AFTER ============ */
+.ba{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:start;margin:16px 0}
+.ba .lbl{font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.ba .arrow{align-self:center;font-size:26px;color:var(--muted);padding-top:22px}
+.ba .after .lbl{color:var(--mint-ink)}
+.why{font-size:15px;margin-top:4px}
+@media (max-width:680px){.ba{grid-template-columns:1fr}.ba .arrow{transform:rotate(90deg);padding:0;justify-self:center}}
+
+/* ============ STEPS ============ */
+.steps{list-style:none;padding:0;margin:16px 0;counter-reset:s}
+.steps>li{counter-increment:s;position:relative;padding:0 0 22px 52px;border-left:2px solid var(--line);margin-left:16px}
+.steps>li:last-child{border-left-color:transparent;padding-bottom:0}
+.steps>li::before{content:counter(s);position:absolute;left:-17px;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--mint);color:var(--mint-ink);font:800 14px var(--font);display:grid;place-items:center;border:2px solid var(--bg)}
+.steps .what{font-weight:700;margin-bottom:6px}
+
+/* ============ VARIANTS (tabs) ============ */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tabs button{font:600 13px var(--mono);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--mint);border-color:var(--mint);color:var(--mint-ink)}
+.js .panel{display:none} .js .panel.on{display:block}
+
+/* ============ DIAGRAM BOARD (fixed whiteboard colors, both themes) ============ */
+.board{background:#F3F3F3 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M40 0H0V40' fill='none' stroke='%23E2E2E2'/%3E%3C/svg%3E");border:1px solid #DADADA;border-radius:var(--radius);padding:12px;margin:16px 0;overflow-x:auto}
+.board svg{display:block;width:100%;min-width:560px;height:auto;font-family:var(--font)}
+.cap{font-size:14px;color:var(--muted);margin-top:-6px}
+
+
+/* ============ IDEA LADDER: route + rung sections ============ */
+.route{display:flex;flex-wrap:wrap;gap:6px 4px;align-items:center;margin:18px 0 6px}
+.route span{font:600 12.5px var(--mono);padding:4px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+.route span.on{background:var(--mint);border-color:var(--mint);color:var(--mint-ink)}
+.route i{font-style:normal;color:var(--muted)}
+.rung-k{font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:56px 0 -48px}
+.problem{border-left:4px solid var(--red-ink);background:var(--red-soft);color:var(--ink);padding:12px 16px;margin:14px 0}
+.problem b{display:block;color:var(--red-ink);font-size:17px;margin-bottom:2px}
+.simple{background:var(--mint-soft);border:1px solid var(--mint);border-radius:var(--radius);padding:14px 18px;margin:14px 0;font-size:17px}
+.simple::before{content:"Простими словами";display:block;font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mint-ink);margin-bottom:4px}
+.tech-h{font-size:18px;font-weight:700;margin:24px 0 8px}
+
+/* ============ QUIZ ============ */
+.quiz{counter-reset:q;list-style:none;padding:0}
+.quiz>li{counter-increment:q;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px 14px 52px;margin:10px 0;position:relative}
+.quiz>li::before{content:counter(q);position:absolute;left:16px;top:14px;font:800 14px var(--mono);color:var(--mint-ink);background:var(--mint-soft);width:26px;height:26px;border-radius:8px;display:grid;place-items:center}
+.lvl{font:600 11px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.idea{display:inline-block;margin-left:8px;font:600 11px var(--mono);color:var(--mint-ink);background:var(--mint-soft);border-radius:999px;padding:2px 8px}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:14px;color:var(--muted);font-weight:600}
+details p{margin:8px 0 0;font-size:15px}
+.deeper{display:flex;gap:8px;flex-wrap:wrap}
+.deeper span{border:1px dashed var(--muted);border-radius:999px;padding:6px 12px;font-size:14px}
+footer{margin-top:56px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<!-- HEADER: topic, style, level -->
+<div class="kicker"><span class="pill">SQL</span><span class="pill">рівень: знає основи</span></div>
+<h1>GROUP BY: як 4 рядки стають 3</h1>
+<div class="tldr"><b>TL;DR</b><code>GROUP BY</code> складає рядки з однаковим значенням у купки й рахує по кожній купці одне число.</div>
+
+<!-- SECTION: definition -->
+<!-- ROUTE: compact path of the idea ladder (terms only); highlight the target with .on -->
+<div class="route"><span>SUM в Excel</span><i>→</i><span>GROUP BY</span><i>→</i><span>COUNT / AVG</span><i>→</i><span class="on">HAVING</span></div>
+
+<!-- RUNG SECTION: 1) where we are + named problem  2) plain solution  3) technical part in the user's product -->
+<div class="rung-k">Крок 1</div>
+<h2><span class="n">01</span>Сума по кожному клієнту</h2>
+<p>У Excel ти вже рахуєш суму колонки однією формулою: <code>=SUM(C2:C5)</code> → 2850.</p>
+<div class="problem"><b>Проблема: потрібна сума не загалом, а окремо по кожному клієнту</b>Клієнтів 200 тисяч. Ставити фільтр на кожного й переписувати SUM нереально.</div>
+<div class="simple">Розклади всі рядки на купки, по одній на клієнта, і в кожній купці порахуй суму окремо. У SQL це робить <b>GROUP BY</b>.</div>
+<h3 class="tech-h">Як це зроблено в SQL</h3>
+<p><span class="term">GROUP BY <small>(групування)</small></span> ділить рядки на групи за значенням колонки, а <span class="term">aggregate functions <small>(агрегатні функції)</small></span> на кшталт <code>COUNT</code> і <code>SUM</code> згортають кожну групу в один рядок.</p>
+
+<h3 class="tech-h">До і після</h3>
+<pre><span class="k">SELECT</span> customer_id, <span class="k">COUNT</span>(*) <span class="k">AS</span> orders_cnt, <span class="k">SUM</span>(amount) <span class="k">AS</span> total
+<span class="k">FROM</span> orders
+<span class="k">GROUP BY</span> customer_id;</pre>
+<div class="ba">
+  <div class="before">
+    <div class="lbl">До · orders</div>
+    <div class="scroll"><table class="tbl">
+      <tr><th>order_id</th><th>customer_id</th><th>amount</th></tr>
+      <tr><td>101</td><td class="chg">1</td><td>1250</td></tr>
+      <tr><td>102</td><td class="chg">1</td><td>300</td></tr>
+      <tr><td>103</td><td>2</td><td>800</td></tr>
+      <tr><td>104</td><td>4</td><td>500</td></tr>
+    </table></div>
+  </div>
+  <div class="arrow" aria-hidden="true">→</div>
+  <div class="after">
+    <div class="lbl">Після</div>
+    <div class="scroll"><table class="tbl">
+      <tr><th>customer_id</th><th>orders_cnt</th><th>total</th></tr>
+      <tr><td class="chg">1</td><td class="chg">2</td><td class="chg">1550</td></tr>
+      <tr><td>2</td><td>1</td><td>800</td></tr>
+      <tr><td>4</td><td>1</td><td>500</td></tr>
+    </table></div>
+  </div>
+</div>
+<p class="why">Рядки 101 і 102 мають однаковий <code>customer_id = 1</code>, тому злилися в один: <code>COUNT</code> = 2, <code>SUM</code> = 1250 + 300 = <b>1550</b>.</p>
+
+<!-- SECTION: step trace -->
+<h3 class="tech-h">Покроково</h3>
+<ol class="steps">
+  <li><div class="what">Читаємо всі рядки orders</div>4 рядки: 101, 102, 103, 104.</li>
+  <li><div class="what">Розкладаємо по купках за customer_id</div>Купка 1: [101, 102] · Купка 2: [103] · Купка 4: [104]</li>
+  <li><div class="what">Рахуємо агрегати в кожній купці</div>1 → 2 замовлення, 1550 · 2 → 1, 800 · 4 → 1, 500</li>
+</ol>
+
+<!-- SECTION: variants on the same data -->
+<h3 class="tech-h">Схема</h3>
+<div class="board">
+<svg viewBox="0 0 680 260" role="img" aria-label="Рядки orders розкладаються по групах">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1L9 5L1 9Z" fill="#333"/></marker></defs>
+  <path d="M230 130C310 130 330 60 416 60" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ah)"/>
+  <path d="M230 130C310 130 330 200 416 200" fill="none" stroke="#333" stroke-width="1.3" marker-end="url(#ah)"/>
+  <rect x="60" y="95" width="170" height="70" rx="14" fill="#ADF0C7" stroke="#222" stroke-width="1.2"/>
+  <text x="145" y="121" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#14432A">orders</text>
+  <text x="145" y="141" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#2E6B48">4 рядки</text>
+  <rect x="420" y="25" width="180" height="70" rx="14" fill="#ADF0C7" stroke="#222" stroke-width="1.2"/>
+  <text x="510" y="51" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#14432A">customer 1</text>
+  <text x="510" y="71" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#2E6B48">101, 102 → 1550</text>
+  <rect x="420" y="165" width="180" height="70" rx="14" fill="#ADF0C7" stroke="#222" stroke-width="1.2"/>
+  <text x="510" y="191" text-anchor="middle" dominant-baseline="central" font-size="14" font-weight="700" fill="#14432A">customer 2, 4</text>
+  <text x="510" y="211" text-anchor="middle" dominant-baseline="central" font-size="12" fill="#2E6B48">по одному рядку</text>
+</svg>
+</div>
+
+<div class="rung-k">Крок 2</div>
+<h2><span class="n">02</span>Лише клієнти з кількома замовленнями</h2>
+<p>Тепер у нас є по рядку на клієнта. Але менеджер хоче бачити лише постійних.</p>
+<div class="problem"><b>Проблема: WHERE не вміє фільтрувати купки</b><code>WHERE</code> перевіряє окремі рядки ще до групування, а «більше одного замовлення» існує лише після нього.</div>
+<div class="simple">Спочатку згорни рядки в купки, а потім викинь ті купки, що не підходять. Цей фільтр після групування називається <b>HAVING</b>.</div>
+<h3 class="tech-h">Як це зроблено в SQL</h3>
+<div class="tabs" role="tablist" data-tabs="v1">
+  <button role="tab" aria-selected="true" data-for="v1-a">COUNT</button>
+  <button role="tab" aria-selected="false" data-for="v1-b">HAVING</button>
+</div>
+<div class="panel on" id="v1-a"><pre><span class="k">SELECT</span> customer_id, <span class="k">COUNT</span>(*) <span class="k">FROM</span> orders <span class="k">GROUP BY</span> customer_id;</pre><p>3 рядки: усі клієнти.</p></div>
+<div class="panel" id="v1-b"><pre><span class="k">SELECT</span> customer_id, <span class="k">COUNT</span>(*) <span class="k">FROM</span> orders <span class="k">GROUP BY</span> customer_id <span class="k">HAVING</span> <span class="k">COUNT</span>(*) &gt; 1;</pre><p>1 рядок: лише клієнт 1. <code>HAVING</code> фільтрує вже згорнуті групи.</p></div>
+
+<!-- SECTION: diagram on the whiteboard (see references/diagram-style.md) -->
+<!-- NOTE: gotchas / common mistakes -->
+<div class="note"><b>Пастка</b>Колонка в <code>SELECT</code>, якої немає в <code>GROUP BY</code> і яка не обгорнута в агрегат, дасть помилку (у PostgreSQL) або випадкове значення (у старому MySQL).</div>
+
+<!-- SCALE CHECK: when it is needed and when it is overkill -->
+<h2><span class="n">03</span>Коли це потрібно, а коли ні</h2>
+<p>На 4 рядках суму по клієнтах легко порахувати в голові чи в Excel. <code>GROUP BY</code> окуповується на реальному масштабі: 40 млн замовлень і 200 тис. клієнтів база згрупує за секунди, не тягнучи всі рядки в застосунок.</p>
+
+<!-- ENDING: summary, quiz, deeper -->
+<h2><span class="n">04</span>Підсумок</h2>
+<p class="summary"><code>GROUP BY</code> групує рядки за значенням колонки, агрегатні функції згортають кожну групу в один рядок, а <code>HAVING</code> фільтрує групи після згортання.</p>
+
+<h2><span class="n">05</span>Перевір себе</h2>
+<p>Кожне питання перевіряє одну ідею (мітка поруч). Не обов'язково відповідати на всі: одна-дві відповіді в чаті вже чудово, і «не знаю» теж корисна відповідь. За відповідями я покажу, що вже засвоєно, а що варто розібрати ще раз.</p>
+<ol class="quiz">
+  <li><span class="lvl">передбач результат</span><span class="idea">групування</span><br>Скільки рядків поверне запит, якщо всі 4 замовлення від одного клієнта?
+    <details><summary>Підказка</summary><p>Скільки буде купок?</p></details></li>
+  <li><span class="lvl">межа</span><span class="idea">WHERE vs HAVING</span><br>Треба залишити лише клієнтів із сумою замовлень понад 1000 грн. Куди поставиш цю умову: у <code>WHERE</code> чи в <code>HAVING</code>, і чому?
+    <details><summary>Підказка</summary><p>Коли саме з'являється сума: до чи після групування?</p></details></li>
+</ol>
+
+<h2><span class="n">06</span>Куди копати далі</h2>
+<div class="deeper"><span>WHERE vs HAVING</span><span>GROUP BY по кількох колонках</span><span>Window functions</span></div>
+
+<footer>Пояснення згенеровано скілом learning-explainer.</footer>
+</main>
+<script>
+document.documentElement.classList.add('js');
+document.querySelectorAll('[data-tabs]').forEach(function(bar){
+  bar.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    bar.querySelectorAll('button').forEach(function(x){
+      var on=x===b; x.setAttribute('aria-selected',on);
+      var p=document.getElementById(x.dataset.for); if(p) p.classList.toggle('on',on);
+    });
+  });
+});
+</script>
+</body>
+</html>
